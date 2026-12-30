@@ -1,9 +1,13 @@
 import express from "express";
 import pool from "./config/db";
 
+import router from "./routes/auth.routes";
+
 const app = express();
 
 app.use(express.json());
+
+app.use("/",router);
 
 const PORT = process.env.PORT || 5000;
 
@@ -23,4 +27,6 @@ const startServer = async () => {
 };
 
 startServer();
+
+
 
