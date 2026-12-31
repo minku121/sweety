@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import ReadingsService from "../services/ReadingsService";
 import {
   createReadingSchema,
+  listReadingsQuerySchema,
   updateReadingSchema,
 } from "../validators/reading.schema";
 
@@ -83,4 +84,23 @@ const deleteReading = async (req: Request, res: Response) => {
   }
 };
 
-export default { createReading, updateReading, deleteReading };
+const listReadings = async (req: Request, res: Response) => {
+  const userId = getUserId(req);
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const parsed = listReadingsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return res.status(400).json({ message: parsed.error.issues[0].message });
+  }
+
+  try {
+    const readings = await ReadingsService.listReadings(userId, parsed.data);
+    return res.status(200).json({ readings });
+  } catch (error) {
+    return handleError(res, error, "Error fetching readings:");
+  }
+};
+
+export default { listReadings, createReading, updateReading, deleteReading };

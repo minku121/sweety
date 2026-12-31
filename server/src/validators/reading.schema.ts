@@ -14,7 +14,7 @@ export const SLOT_LABELS: Record<(typeof READING_SLOTS)[number], string> = {
   AFTER_DINNER: "After dinner",
 };
 
-function getToday(): string {
+export function getToday(): string {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
@@ -79,5 +79,32 @@ export const updateReadingSchema = z
     { error: "Provide at least one field to update." }
   );
 
+export const listReadingsQuerySchema = z
+  .object({
+    today: z.enum(["true", "false"]).optional(),
+    date: z
+      .string()
+      .refine((v) => v === "today" || isRealDate(v), {
+        error: "Please provide a valid date (YYYY-MM-DD).",
+      })
+      .optional(),
+    from: z
+      .string()
+      .refine(isRealDate, {
+        error: "Please provide a valid 'from' date (YYYY-MM-DD).",
+      })
+      .optional(),
+    to: z
+      .string()
+      .refine(isRealDate, {
+        error: "Please provide a valid 'to' date (YYYY-MM-DD).",
+      })
+      .optional(),
+  })
+  .refine((q) => !(q.from && q.to && q.from > q.to), {
+    error: "Start date cannot be after end date.",
+  });
+
 export type CreateReadingInput = z.infer<typeof createReadingSchema>;
 export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;
+export type ListReadingsQuery = z.infer<typeof listReadingsQuerySchema>;

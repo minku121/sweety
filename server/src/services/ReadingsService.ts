@@ -1,7 +1,9 @@
 import pool from "../config/db";
 import {
   SLOT_LABELS,
+  getToday,
   type CreateReadingInput,
+  type ListReadingsQuery,
   type UpdateReadingInput,
 } from "../validators/reading.schema";
 
@@ -115,4 +117,45 @@ async function deleteReading(userId: string, readingId: string) {
   }
 }
 
-export default { createReading, updateReading, deleteReading };
+const SLOT_ORDER_SQL = `
+  CASE slot
+    WHEN 'MORNING_FASTING' THEN 1
+    WHEN 'AFTER_BREAKFAST' THEN 2
+    WHEN 'AFTER_LUNCH' THEN 3
+    WHEN 'AFTER_DINNER' THEN 4
+  END
+`;
+
+async function listReadings(userId: string, query: ListReadingsQuery) {
+  const conditions = ["user_id = $1"];
+  const params: unknown[] = [userId];
+
+  if (query.today === "true" || query.date === "today") {
+    params.push(getToday());
+    conditions.push(`reading_date = $${params.length}`);
+  } else if (query.date) {
+    params.push(query.date);
+    conditions.push(`reading_date = $${params.length}`);
+  } else {
+    if (query.from) {
+      params.push(query.from);
+      conditions.push(`reading_date >= $${params.length}`);
+    }
+    if (query.to) {
+      params.push(query.to);
+      conditions.push(`reading_date <= $${params.length}`);
+    }
+  }
+
+  const result = await pool.query(
+    `SELECT ${READING_COLUMNS}
+     FROM readings
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY reading_date DESC, ${SLOT_ORDER_SQL} ASC`,
+    params
+  );
+
+  return result.rows;
+}
+
+export default { listReadings, createReading, updateReading, deleteReading };
