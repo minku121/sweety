@@ -15,7 +15,7 @@ function handleError(res: Response, error: unknown, label: string) {
   if (err.status && err.message) {
     return res.status(err.status).json({ message: err.message });
   }
-  if (err.code === "23505") {
+  if (err.code === "23505" || err.code === "P2002") {
     return res
       .status(409)
       .json({ message: "You already have a reading for this slot and date." });

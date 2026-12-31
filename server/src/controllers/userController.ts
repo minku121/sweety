@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import pool from "../config/db";
+import prisma from "../config/db";
 
 const getInfo = async (req: Request, res: Response) => {
   try {
@@ -10,14 +10,17 @@ const getInfo = async (req: Request, res: Response) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    const result = await pool.query(
-      `SELECT id, name, email, created_at, updated_at
-       FROM users
-       WHERE id = $1`,
-      [userId]
-    );
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        created_at: true,
+        updated_at: true,
+      },
+    });
 
-    const user = result.rows[0];
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }

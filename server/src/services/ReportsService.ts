@@ -1,29 +1,42 @@
-import pool from "../config/db";
+import { reading_slot } from "@prisma/client";
+import prisma from "../config/db";
 
-const SLOT_ORDER_SQL = `
-  CASE slot
-    WHEN 'MORNING_FASTING' THEN 1
-    WHEN 'AFTER_BREAKFAST' THEN 2
-    WHEN 'AFTER_LUNCH' THEN 3
-    WHEN 'AFTER_DINNER' THEN 4
-  END
-`;
+const SLOT_ORDER: Record<reading_slot, number> = {
+  MORNING_FASTING: 1,
+  AFTER_BREAKFAST: 2,
+  AFTER_LUNCH: 3,
+  AFTER_DINNER: 4,
+};
+
+function toDateOnly(dateStr: string): Date {
+  return new Date(`${dateStr}T00:00:00.000Z`);
+}
+
+function formatDateOnly(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
 
 async function getDailyReport(userId: string, date: string) {
-  const result = await pool.query<{
-    id: string;
-    reading_date: string;
-    slot: string;
-    value: number;
-  }>(
-    `SELECT id, TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date, slot, value
-     FROM readings
-     WHERE user_id = $1 AND reading_date = $2
-     ORDER BY ${SLOT_ORDER_SQL} ASC`,
-    [userId, date]
-  );
+  const rows = await prisma.readings.findMany({
+    where: {
+      user_id: userId,
+      reading_date: toDateOnly(date),
+    },
+    select: {
+      id: true,
+      reading_date: true,
+      slot: true,
+      value: true,
+    },
+  });
 
-  const readings = result.rows;
+  rows.sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot]);
+
+  const readings = rows.map((r) => ({
+    ...r,
+    reading_date: formatDateOnly(r.reading_date),
+  }));
+
   const count = readings.length;
 
   if (count === 0) {
@@ -64,25 +77,23 @@ async function getRangeReport(
   from: string,
   to: string
 ) {
-  const result = await pool.query<{
-    count: number;
-    highest: number | null;
-    lowest: number | null;
-    average: number | null;
-  }>(
-    `SELECT
-       COUNT(*)::int AS count,
-       MAX(value) AS highest,
-       MIN(value) AS lowest,
-       ROUND(AVG(value), 1)::float AS average
-     FROM readings
-     WHERE user_id = $1 AND reading_date BETWEEN $2 AND $3`,
-    [userId, from, to]
-  );
+  const stats = await prisma.readings.aggregate({
+    where: {
+      user_id: userId,
+      reading_date: {
+        gte: toDateOnly(from),
+        lte: toDateOnly(to),
+      },
+    },
+    _count: { _all: true },
+    _max: { value: true },
+    _min: { value: true },
+    _avg: { value: true },
+  });
 
-  const stats = result.rows[0];
+  const count = stats._count._all;
 
-  if (stats.count === 0) {
+  if (count === 0) {
     return {
       report,
       from,
@@ -95,14 +106,17 @@ async function getRangeReport(
     };
   }
 
+  const average =
+    stats._avg.value !== null ? Math.round(stats._avg.value * 10) / 10 : null;
+
   return {
     report,
     from,
     to,
-    count: stats.count,
-    highest: stats.highest,
-    lowest: stats.lowest,
-    average: stats.average,
+    count,
+    highest: stats._max.value,
+    lowest: stats._min.value,
+    average,
   };
 }
 
