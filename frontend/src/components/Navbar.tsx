@@ -2,14 +2,16 @@ export type AuthPage = 'login' | 'signup'
 
 interface NavbarProps {
   currentPage: AuthPage
-  userEmail: string | null
+  isAuthenticated: boolean
+  displayName: string | null
   onNavigate: (page: AuthPage) => void
   onLogout: () => void
 }
 
 export default function Navbar({
   currentPage,
-  userEmail,
+  isAuthenticated,
+  displayName,
   onNavigate,
   onLogout,
 }: NavbarProps) {
@@ -17,10 +19,10 @@ export default function Navbar({
     <header className="w-full bg-white border-b border-neutral-200">
       <nav className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
         <a
-          href="#login"
+          href={isAuthenticated ? '#dashboard' : '#login'}
           onClick={(e) => {
             e.preventDefault()
-            onNavigate('login')
+            if (!isAuthenticated) onNavigate('login')
           }}
           className="text-lg font-semibold tracking-tight text-neutral-900"
         >
@@ -28,11 +30,13 @@ export default function Navbar({
         </a>
 
         <div className="flex items-center gap-4 text-sm">
-          {userEmail ? (
+          {isAuthenticated ? (
             <>
-              <span className="text-neutral-600 hidden sm:inline truncate max-w-[200px]">
-                {userEmail}
-              </span>
+              {displayName && (
+                <span className="text-neutral-600 hidden sm:inline truncate max-w-[200px]">
+                  {displayName}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={onLogout}

@@ -7,27 +7,41 @@ import { useAuth } from './hooks/useAuth'
 export default function App() {
   const {
     page,
+    token,
+    user,
     userEmail,
+    profileLoading,
+    profileError,
     prefillEmail,
     notice,
     navigate,
     login,
     signup,
     logout,
+    expireSession,
+    retryProfile,
   } = useAuth()
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
         currentPage={page}
-        userEmail={userEmail}
+        isAuthenticated={Boolean(token)}
+        displayName={user?.name || userEmail}
         onNavigate={navigate}
         onLogout={logout}
       />
 
       <main className="flex-1">
-        {userEmail ? (
-          <Dashboard email={userEmail} />
+        {token ? (
+          <Dashboard
+            token={token}
+            user={user}
+            loading={profileLoading}
+            error={profileError}
+            onRetry={retryProfile}
+            onUnauthorized={expireSession}
+          />
         ) : (
           <div className="flex items-start justify-center px-4 pt-14 sm:pt-20 pb-12">
             {page === 'login' ? (
