@@ -33,30 +33,51 @@ function isRealDate(value: string): boolean {
   );
 }
 
-export const createReadingSchema = z.object({
-  reading_date: z
-    .string({ error: "Please select a valid date." })
-    .refine(isRealDate, { error: "Please select a valid date.", abort: true })
-    .refine((d) => d <= getToday(), { error: "Date cannot be in the future." }),
+const dateField = z
+  .string({ error: "Please select a valid date." })
+  .refine(isRealDate, { error: "Please select a valid date.", abort: true })
+  .refine((d) => d <= getToday(), { error: "Date cannot be in the future." });
 
-  slot: z.enum(READING_SLOTS, { error: "Please select a valid time slot." }),
-
-  value: z
-    .unknown()
-    .refine(
-      (v) => v !== undefined && v !== null && String(v).trim() !== "",
-      { error: "Please enter a glucose value.", abort: true }
-    )
-    .transform((v) => {
-      if (typeof v === "number") return v;
-      if (typeof v === "string" && /^-?\d+$/.test(v.trim())) {
-        return Number(v.trim());
-      }
-      return NaN;
-    })
-    .refine((n) => Number.isInteger(n) && n >= 40 && n <= 600, {
-      error: "Value must be between 40 and 600 mg/dl.",
-    }),
+const slotField = z.enum(READING_SLOTS, {
+  error: "Please select a valid time slot.",
 });
 
+const valueField = z
+  .unknown()
+  .refine((v) => v !== undefined && v !== null && String(v).trim() !== "", {
+    error: "Please enter a glucose value.",
+    abort: true,
+  })
+  .transform((v) => {
+    if (typeof v === "number") return v;
+    if (typeof v === "string" && /^-?\d+$/.test(v.trim())) {
+      return Number(v.trim());
+    }
+    return NaN;
+  })
+  .refine((n) => Number.isInteger(n) && n >= 40 && n <= 600, {
+    error: "Value must be between 40 and 600 mg/dl.",
+  });
+
+export const createReadingSchema = z.object({
+  reading_date: dateField,
+  slot: slotField,
+  value: valueField,
+});
+
+export const updateReadingSchema = z
+  .object({
+    reading_date: dateField.optional(),
+    slot: slotField.optional(),
+    value: valueField.optional(),
+  })
+  .refine(
+    (data) =>
+      data.reading_date !== undefined ||
+      data.slot !== undefined ||
+      data.value !== undefined,
+    { error: "Provide at least one field to update." }
+  );
+
 export type CreateReadingInput = z.infer<typeof createReadingSchema>;
+export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;

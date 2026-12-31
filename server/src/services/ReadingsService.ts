@@ -2,7 +2,13 @@ import pool from "../config/db";
 import {
   SLOT_LABELS,
   type CreateReadingInput,
+  type UpdateReadingInput,
 } from "../validators/reading.schema";
+
+const READING_COLUMNS = `
+  id, user_id, TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date,
+  slot, value, created_at, updated_at
+`;
 
 function duplicateMessage(slot: CreateReadingInput["slot"]) {
   const label = SLOT_LABELS[slot];
@@ -10,13 +16,21 @@ function duplicateMessage(slot: CreateReadingInput["slot"]) {
   return `You already have ${article} ${label} reading for this date.`;
 }
 
-async function createReading(userId: string, data: CreateReadingInput) {
-  const { reading_date, slot, value } = data;
+async function checkDayRules(
+  userId: string,
+  reading_date: string,
+  slot: CreateReadingInput["slot"],
+  excludeId?: string
+) {
+  const params: unknown[] = [userId, reading_date];
+  let query = "SELECT slot FROM readings WHERE user_id = $1 AND reading_date = $2";
 
-  const existing = await pool.query<{ slot: string }>(
-    "SELECT slot FROM readings WHERE user_id = $1 AND reading_date = $2",
-    [userId, reading_date]
-  );
+  if (excludeId) {
+    params.push(excludeId);
+    query += ` AND id <> $${params.length}`;
+  }
+
+  const existing = await pool.query<{ slot: string }>(query, params);
 
   if (existing.rows.length >= 4) {
     throw { status: 409, message: "You can add only 4 readings per day." };
@@ -25,15 +39,61 @@ async function createReading(userId: string, data: CreateReadingInput) {
   if (existing.rows.some((row) => row.slot === slot)) {
     throw { status: 409, message: duplicateMessage(slot) };
   }
+}
+
+async function createReading(userId: string, data: CreateReadingInput) {
+  await checkDayRules(userId, data.reading_date, data.slot);
 
   const result = await pool.query(
     `INSERT INTO readings (user_id, reading_date, slot, value)
      VALUES ($1, $2, $3, $4)
-     RETURNING id, user_id, TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date, slot, value, created_at, updated_at`,
-    [userId, reading_date, slot, value]
+     RETURNING ${READING_COLUMNS}`,
+    [userId, data.reading_date, data.slot, data.value]
   );
 
   return result.rows[0];
 }
 
-export default { createReading };
+async function updateReading(
+  userId: string,
+  readingId: string,
+  data: UpdateReadingInput
+) {
+  let currentResult;
+  try {
+    currentResult = await pool.query(
+      `SELECT ${READING_COLUMNS} FROM readings WHERE id = $1 AND user_id = $2`,
+      [readingId, userId]
+    );
+  } catch (err) {
+    if ((err as { code?: string }).code === "22P02") {
+      throw { status: 404, message: "Reading not found." };
+    }
+    throw err;
+  }
+
+  const current = currentResult.rows[0];
+  if (!current) {
+    throw { status: 404, message: "Reading not found." };
+  }
+
+  const nextDate = data.reading_date ?? current.reading_date;
+  const nextSlot = data.slot ?? current.slot;
+  const nextValue = data.value ?? current.value;
+
+  if (nextDate !== current.reading_date || nextSlot !== current.slot) {
+    await checkDayRules(userId, nextDate, nextSlot, readingId);
+  }
+
+  const result = await pool.query(
+    `UPDATE readings
+     SET reading_date = $1, slot = $2, value = $3, updated_at = CURRENT_TIMESTAMP
+     WHERE id = $4 AND user_id = $5
+     RETURNING ${READING_COLUMNS}`,
+    [nextDate, nextSlot, nextValue, readingId, userId]
+  );
+
+  return result.rows[0];
+}
+
+export default { createReading, updateReading };
