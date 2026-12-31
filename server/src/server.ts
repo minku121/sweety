@@ -2,12 +2,14 @@ import express from "express";
 import pool from "./config/db";
 
 import router from "./routes/auth.routes";
+import readingsRouter from "./routes/readings.routes";
 
 const app = express();
 
 app.use(express.json());
 
-app.use("/",router);
+app.use("/", router);
+app.use("/readings", readingsRouter);
 
 const PORT = process.env.PORT || 5000;
 
