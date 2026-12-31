@@ -4,6 +4,7 @@ import {
   getTodayString,
   type ReadingSlot,
 } from '../types/reading'
+import MonthlyChart from './MonthlyChart'
 
 type ReportType = 'daily' | 'mtd' | 'monthly'
 
@@ -243,6 +244,15 @@ export default function ReportsSection({
                   </p>
                 </div>
               </div>
+
+              {(reportType === 'mtd' || reportType === 'monthly') && (
+                <MonthlyChart
+                  token={token}
+                  from={report.from}
+                  to={report.to}
+                  onUnauthorized={onUnauthorized}
+                />
+              )}
 
               {reportType === 'daily' && report.readings && (
                 <div>
