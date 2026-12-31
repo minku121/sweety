@@ -96,4 +96,23 @@ async function updateReading(
   return result.rows[0];
 }
 
-export default { createReading, updateReading };
+async function deleteReading(userId: string, readingId: string) {
+  let result;
+  try {
+    result = await pool.query(
+      "DELETE FROM readings WHERE id = $1 AND user_id = $2 RETURNING id",
+      [readingId, userId]
+    );
+  } catch (err) {
+    if ((err as { code?: string }).code === "22P02") {
+      throw { status: 404, message: "Reading not found." };
+    }
+    throw err;
+  }
+
+  if (result.rowCount === 0) {
+    throw { status: 404, message: "Reading not found." };
+  }
+}
+
+export default { createReading, updateReading, deleteReading };

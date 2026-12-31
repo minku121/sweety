@@ -69,4 +69,18 @@ const updateReading = async (req: Request, res: Response) => {
   }
 };
 
-export default { createReading, updateReading };
+const deleteReading = async (req: Request, res: Response) => {
+  const userId = getUserId(req);
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    await ReadingsService.deleteReading(userId, String(req.params.id));
+    return res.status(200).json({ message: "Reading deleted successfully." });
+  } catch (error) {
+    return handleError(res, error, "Error deleting reading:");
+  }
+};
+
+export default { createReading, updateReading, deleteReading };

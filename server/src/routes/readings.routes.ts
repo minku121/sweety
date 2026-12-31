@@ -6,6 +6,7 @@ const router = Router();
 
 router.post("/", authMiddleWare, ReadingsController.createReading);
 router.put("/:id", authMiddleWare, ReadingsController.updateReading);
+router.delete("/:id", authMiddleWare, ReadingsController.deleteReading);
 
 export default router;
 
