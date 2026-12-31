@@ -1,5 +1,9 @@
+import { useState } from 'react'
 import type { UserProfile } from '../hooks/useAuth'
 import ReadingsSection from './ReadingsSection'
+import ReportsSection from './ReportsSection'
+
+type DashboardTab = 'readings' | 'reports'
 
 interface DashboardProps {
   token: string
@@ -28,6 +32,8 @@ export default function Dashboard({
   onRetry,
   onUnauthorized,
 }: DashboardProps) {
+  const [tab, setTab] = useState<DashboardTab>('readings')
+
   if (loading && !user) {
     return (
       <section className="w-full max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-12">
@@ -67,7 +73,36 @@ export default function Dashboard({
         {user.email} · Member since {formatDate(user.created_at)}
       </p>
 
-      <ReadingsSection token={token} onUnauthorized={onUnauthorized} />
+      <div className="mt-6 flex items-center gap-6 border-b border-neutral-200">
+        <button
+          type="button"
+          onClick={() => setTab('readings')}
+          className={`pb-2.5 text-sm cursor-pointer border-b-2 -mb-px transition-colors ${
+            tab === 'readings'
+              ? 'border-neutral-900 text-neutral-900 font-medium'
+              : 'border-transparent text-neutral-500 hover:text-neutral-900'
+          }`}
+        >
+          Readings
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('reports')}
+          className={`pb-2.5 text-sm cursor-pointer border-b-2 -mb-px transition-colors ${
+            tab === 'reports'
+              ? 'border-neutral-900 text-neutral-900 font-medium'
+              : 'border-transparent text-neutral-500 hover:text-neutral-900'
+          }`}
+        >
+          Reports
+        </button>
+      </div>
+
+      {tab === 'readings' ? (
+        <ReadingsSection token={token} onUnauthorized={onUnauthorized} />
+      ) : (
+        <ReportsSection token={token} onUnauthorized={onUnauthorized} />
+      )}
     </section>
   )
 }
