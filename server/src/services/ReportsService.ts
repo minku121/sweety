@@ -58,10 +58,12 @@ async function getDailyReport(userId: string, date: string) {
   };
 }
 
-async function getMonthToDateReport(userId: string, date: string) {
-  const from = `${date.slice(0, 7)}-01`;
-  const to = date;
-
+async function getRangeReport(
+  userId: string,
+  report: "month-to-date" | "monthly",
+  from: string,
+  to: string
+) {
   const result = await pool.query<{
     count: number;
     highest: number | null;
@@ -82,7 +84,7 @@ async function getMonthToDateReport(userId: string, date: string) {
 
   if (stats.count === 0) {
     return {
-      report: "month-to-date",
+      report,
       from,
       to,
       count: 0,
@@ -94,7 +96,7 @@ async function getMonthToDateReport(userId: string, date: string) {
   }
 
   return {
-    report: "month-to-date",
+    report,
     from,
     to,
     count: stats.count,
@@ -104,4 +106,27 @@ async function getMonthToDateReport(userId: string, date: string) {
   };
 }
 
-export default { getDailyReport, getMonthToDateReport };
+function getPreviousMonthRange(date: string) {
+  const [year, month] = date.split("-").map(Number);
+  const prevYear = month === 1 ? year - 1 : year;
+  const prevMonth = month === 1 ? 12 : month - 1;
+  const lastDay = new Date(prevYear, prevMonth, 0).getDate();
+  const mm = String(prevMonth).padStart(2, "0");
+
+  return {
+    from: `${prevYear}-${mm}-01`,
+    to: `${prevYear}-${mm}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
+
+async function getMonthToDateReport(userId: string, date: string) {
+  const from = `${date.slice(0, 7)}-01`;
+  return getRangeReport(userId, "month-to-date", from, date);
+}
+
+async function getMonthlyReport(userId: string, date: string) {
+  const { from, to } = getPreviousMonthRange(date);
+  return getRangeReport(userId, "monthly", from, to);
+}
+
+export default { getDailyReport, getMonthToDateReport, getMonthlyReport };
