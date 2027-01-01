@@ -1,5 +1,6 @@
 import { Prisma, reading_slot } from "@prisma/client";
 import prisma from "../config/db";
+import { clearUserReportsCache } from "../config/redis";
 import {
   SLOT_LABELS,
   getToday,
@@ -118,6 +119,7 @@ async function createReading(userId: string, data: CreateReadingInput) {
     },
   });
 
+  await clearUserReportsCache(userId);
   return serializeReading(created);
 }
 
@@ -157,6 +159,7 @@ async function updateReading(
     },
   });
 
+  await clearUserReportsCache(userId);
   return serializeReading(updated);
 }
 
@@ -172,6 +175,8 @@ async function deleteReading(userId: string, readingId: string) {
   if (deleted.count === 0) {
     throw { status: 404, message: "Reading not found." };
   }
+
+  await clearUserReportsCache(userId);
 }
 
 export default { listReadings, createReading, updateReading, deleteReading };

@@ -4,6 +4,8 @@ import prisma from "./config/db";
 import router from "./routes/auth.routes";
 import readingsRouter from "./routes/readings.routes";
 import reportsRouter from "./routes/reports.routes";
+import { connectRedis } from "./config/redis";
+
 
 const app = express();
 
@@ -19,7 +21,11 @@ const startServer = async () => {
   try {
     await prisma.$connect();
 
-    console.log("PostgreSQL connected successfully via Prisma");
+    await connectRedis().catch((err) => {
+      console.error("Redis Error", err);
+    });
+
+    console.log("PostgreSQL Connected through Prisma");
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
