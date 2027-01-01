@@ -50,22 +50,20 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => onNavigate('login')}
-                className={`cursor-pointer transition-colors ${
-                  currentPage === 'login'
-                    ? 'text-neutral-900 font-medium'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`cursor-pointer transition-colors ${currentPage === 'login'
+                  ? 'text-neutral-900 font-medium'
+                  : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Log in
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('signup')}
-                className={`px-3 py-1.5 rounded cursor-pointer transition-colors ${
-                  currentPage === 'signup'
-                    ? 'bg-neutral-800 text-white'
-                    : 'bg-neutral-900 text-white hover:bg-neutral-800'
-                }`}
+                className={`px-3 py-1.5 rounded cursor-pointer transition-colors ${currentPage === 'signup'
+                  ? 'bg-neutral-800 text-white'
+                  : 'bg-neutral-900 text-white hover:bg-neutral-800'
+                  }`}
               >
                 Sign up
               </button>
