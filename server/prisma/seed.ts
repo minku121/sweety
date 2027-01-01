@@ -43,10 +43,10 @@ async function main() {
 
       { reading_date: "2026-11-12", slot: "MORNING_FASTING", value: 88 },
       { reading_date: "2026-11-12", slot: "AFTER_BREAKFAST", value: 145 },
-      { reading_date: "2026-11-12", slot: "AFTER_LUNCH", value: 192 }, // High
+      { reading_date: "2026-11-12", slot: "AFTER_LUNCH", value: 192 },
       { reading_date: "2026-11-12", slot: "AFTER_DINNER", value: 134 },
 
-      { reading_date: "2026-11-20", slot: "MORNING_FASTING", value: 65 }, // Low
+      { reading_date: "2026-11-20", slot: "MORNING_FASTING", value: 65 },
       { reading_date: "2026-11-20", slot: "AFTER_BREAKFAST", value: 122 },
       { reading_date: "2026-11-20", slot: "AFTER_LUNCH", value: 148 },
       { reading_date: "2026-11-20", slot: "AFTER_DINNER", value: 136 },
@@ -56,14 +56,13 @@ async function main() {
       { reading_date: "2026-11-28", slot: "AFTER_LUNCH", value: 165 },
       { reading_date: "2026-11-28", slot: "AFTER_DINNER", value: 140 },
 
-      // December 2026 (shows up in Month-to-date report + Last 4)
       { reading_date: "2026-12-03", slot: "MORNING_FASTING", value: 91 },
       { reading_date: "2026-12-03", slot: "AFTER_BREAKFAST", value: 132 },
       { reading_date: "2026-12-03", slot: "AFTER_LUNCH", value: 158 },
       { reading_date: "2026-12-03", slot: "AFTER_DINNER", value: 127 },
 
       { reading_date: "2026-12-10", slot: "MORNING_FASTING", value: 99 },
-      { reading_date: "2026-12-10", slot: "AFTER_BREAKFAST", value: 186 }, // High
+      { reading_date: "2026-12-10", slot: "AFTER_BREAKFAST", value: 186 },
       { reading_date: "2026-12-10", slot: "AFTER_LUNCH", value: 162 },
       { reading_date: "2026-12-10", slot: "AFTER_DINNER", value: 131 },
 

@@ -2,7 +2,7 @@ import { reading_slot } from "@prisma/client";
 import prisma from "../config/db";
 import redis from "../config/redis";
 
-const REPORT_TTL_SECONDS = 300; // 5 minutes
+const REPORT_TTL_SECONDS = 300;
 
 async function withReportCache<T>(
   key: string,
