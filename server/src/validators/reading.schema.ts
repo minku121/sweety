@@ -100,6 +100,26 @@ export const listReadingsQuerySchema = z
         error: "Please provide a valid 'to' date (YYYY-MM-DD).",
       })
       .optional(),
+    page: z
+      .string()
+      .regex(/^\d+$/, { error: "Page must be a positive whole number." })
+      .transform(Number)
+      .refine((n) => n >= 1, {
+        error: "Page must be a positive whole number.",
+      })
+      .optional()
+      .transform((n) => n ?? 1),
+    limit: z
+      .string()
+      .regex(/^\d+$/, {
+        error: "Limit must be a whole number between 1 and 200.",
+      })
+      .transform(Number)
+      .refine((n) => n >= 1 && n <= 200, {
+        error: "Limit must be a whole number between 1 and 200.",
+      })
+      .optional()
+      .transform((n) => n ?? 20),
   })
   .refine((q) => !(q.from && q.to && q.from > q.to), {
     error: "Start date cannot be after end date.",

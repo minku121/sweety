@@ -8,13 +8,6 @@ import {
   type UpdateReadingInput,
 } from "../validators/reading.schema";
 
-const SLOT_ORDER: Record<reading_slot, number> = {
-  MORNING_FASTING: 1,
-  AFTER_BREAKFAST: 2,
-  AFTER_LUNCH: 3,
-  AFTER_DINNER: 4,
-};
-
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -85,18 +78,32 @@ async function listReadings(userId: string, query: ListReadingsQuery) {
     };
   }
 
-  const rows = await prisma.readings.findMany({
-    where,
-    orderBy: [{ reading_date: "desc" }],
-  });
+  const { page, limit } = query;
+  const skip = (page - 1) * limit;
 
-  rows.sort((a, b) => {
-    const dateDiff = b.reading_date.getTime() - a.reading_date.getTime();
-    if (dateDiff !== 0) return dateDiff;
-    return SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot];
-  });
+  const [total, rows] = await Promise.all([
+    prisma.readings.count({ where }),
+    prisma.readings.findMany({
+      where,
+      orderBy: [{ reading_date: "desc" }, { slot: "asc" }],
+      skip,
+      take: limit,
+    }),
+  ]);
 
-  return rows.map(serializeReading);
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    readings: rows.map(serializeReading),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNext: page < totalPages,
+      hasPrev: page > 1,
+    },
+  };
 }
 
 async function createReading(userId: string, data: CreateReadingInput) {

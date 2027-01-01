@@ -96,8 +96,8 @@ const listReadings = async (req: Request, res: Response) => {
   }
 
   try {
-    const readings = await ReadingsService.listReadings(userId, parsed.data);
-    return res.status(200).json({ readings });
+    const result = await ReadingsService.listReadings(userId, parsed.data);
+    return res.status(200).json(result);
   } catch (error) {
     return handleError(res, error, "Error fetching readings:");
   }
