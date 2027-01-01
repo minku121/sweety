@@ -69,7 +69,7 @@ export default function MonthlyChart({
       setError(null)
 
       try {
-        const params = new URLSearchParams({ from, to })
+        const params = new URLSearchParams({ from, to, page: '1', limit: '124' })
         const res = await fetch(`/api/readings?${params}`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
@@ -173,22 +173,20 @@ export default function MonthlyChart({
           <button
             type="button"
             onClick={() => setMode('daily-avg')}
-            className={`px-2.5 py-1 rounded cursor-pointer transition-colors ${
-              mode === 'daily-avg'
+            className={`px-2.5 py-1 rounded cursor-pointer transition-colors ${mode === 'daily-avg'
                 ? 'bg-white text-neutral-900 font-medium shadow-[0_1px_1px_rgba(0,0,0,0.05)]'
                 : 'text-neutral-600 hover:text-neutral-900'
-            }`}
+              }`}
           >
             Daily avg
           </button>
           <button
             type="button"
             onClick={() => setMode('all')}
-            className={`px-2.5 py-1 rounded cursor-pointer transition-colors ${
-              mode === 'all'
+            className={`px-2.5 py-1 rounded cursor-pointer transition-colors ${mode === 'all'
                 ? 'bg-white text-neutral-900 font-medium shadow-[0_1px_1px_rgba(0,0,0,0.05)]'
                 : 'text-neutral-600 hover:text-neutral-900'
-            }`}
+              }`}
           >
             All readings
           </button>

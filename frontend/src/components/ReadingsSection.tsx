@@ -5,10 +5,21 @@ import ReadingRow from './ReadingRow'
 
 type FilterMode = 'recent' | 'all' | 'today' | 'date' | 'range'
 
+interface Pagination {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+  hasNext: boolean
+  hasPrev: boolean
+}
+
 interface ReadingsSectionProps {
   token: string
   onUnauthorized: () => void
 }
+
+const PAGE_SIZE = 20
 
 const FILTER_OPTIONS: { id: FilterMode; label: string }[] = [
   { id: 'recent', label: 'Last 4' },
@@ -27,16 +38,31 @@ export default function ReadingsSection({
   const [selectedDate, setSelectedDate] = useState(today)
   const [fromDate, setFromDate] = useState(today)
   const [toDate, setToDate] = useState(today)
+  const [page, setPage] = useState(1)
   const [readings, setReadings] = useState<Reading[]>([])
+  const [pagination, setPagination] = useState<Pagination>({
+    page: 1,
+    limit: 4,
+    total: 0,
+    totalPages: 0,
+    hasNext: false,
+    hasPrev: false,
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+
+  const activeLimit = filter === 'recent' ? 4 : PAGE_SIZE
 
   useEffect(() => {
     const controller = new AbortController()
     let cancelled = false
 
-    const params = new URLSearchParams()
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(activeLimit),
+    })
+
     if (filter === 'today') {
       params.set('today', 'true')
     } else if (filter === 'date' && selectedDate) {
@@ -46,15 +72,12 @@ export default function ReadingsSection({
       if (toDate) params.set('to', toDate)
     }
 
-    const query = params.toString()
-    const url = query ? `/api/readings?${query}` : '/api/readings'
-
     async function loadReadings() {
       setLoading(true)
       setError(null)
 
       try {
-        const res = await fetch(url, {
+        const res = await fetch(`/api/readings?${params}`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         })
@@ -68,13 +91,30 @@ export default function ReadingsSection({
         if (!res.ok) {
           if (!cancelled) {
             setReadings([])
+            setPagination((prev) => ({ ...prev, total: 0, totalPages: 0, hasNext: false, hasPrev: false }))
             setError(data?.message || 'Could not load readings.')
           }
           return
         }
 
         if (!cancelled) {
-          setReadings(Array.isArray(data?.readings) ? data.readings : [])
+          const list: Reading[] = Array.isArray(data?.readings) ? data.readings : []
+          const nextPagination: Pagination = data?.pagination ?? {
+            page,
+            limit: activeLimit,
+            total: list.length,
+            totalPages: list.length > 0 ? 1 : 0,
+            hasNext: false,
+            hasPrev: page > 1,
+          }
+
+          if (list.length === 0 && page > 1 && nextPagination.totalPages >= 1) {
+            setPage(nextPagination.totalPages)
+            return
+          }
+
+          setReadings(list)
+          setPagination(nextPagination)
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
@@ -94,14 +134,19 @@ export default function ReadingsSection({
       cancelled = true
       controller.abort()
     }
-  }, [token, filter, selectedDate, fromDate, toDate, refreshKey, onUnauthorized])
+  }, [token, filter, selectedDate, fromDate, toDate, page, activeLimit, refreshKey, onUnauthorized])
+
+  function changeFilter(nextFilter: FilterMode) {
+    setFilter(nextFilter)
+    setPage(1)
+  }
 
   function refresh() {
     setRefreshKey((k) => k + 1)
   }
 
-  const displayedReadings =
-    filter === 'recent' ? readings.slice(0, 4) : readings
+  const startIndex = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1
+  const endIndex = Math.min(pagination.page * pagination.limit, pagination.total)
 
   return (
     <div className="mt-8 space-y-6">
@@ -122,12 +167,11 @@ export default function ReadingsSection({
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setFilter(opt.id)}
-                className={`px-2.5 py-1 text-xs rounded border cursor-pointer transition-colors ${
-                  filter === opt.id
-                    ? 'bg-neutral-900 text-white border-neutral-900'
-                    : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
-                }`}
+                onClick={() => changeFilter(opt.id)}
+                className={`px-2.5 py-1 text-xs rounded border cursor-pointer transition-colors ${filter === opt.id
+                  ? 'bg-neutral-900 text-white border-neutral-900'
+                  : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
+                  }`}
               >
                 {opt.label}
               </button>
@@ -148,7 +192,10 @@ export default function ReadingsSection({
               type="date"
               max={today}
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                setSelectedDate(e.target.value)
+                setPage(1)
+              }}
               className="h-8 px-2 text-sm rounded border border-neutral-300 bg-white text-neutral-900 focus:outline-none focus:border-neutral-800"
             />
           </div>
@@ -168,7 +215,10 @@ export default function ReadingsSection({
                 type="date"
                 max={today}
                 value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
+                onChange={(e) => {
+                  setFromDate(e.target.value)
+                  setPage(1)
+                }}
                 className="h-8 px-2 text-sm rounded border border-neutral-300 bg-white text-neutral-900 focus:outline-none focus:border-neutral-800"
               />
             </div>
@@ -185,7 +235,10 @@ export default function ReadingsSection({
                 type="date"
                 max={today}
                 value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
+                onChange={(e) => {
+                  setToDate(e.target.value)
+                  setPage(1)
+                }}
                 className="h-8 px-2 text-sm rounded border border-neutral-300 bg-white text-neutral-900 focus:outline-none focus:border-neutral-800"
               />
             </div>
@@ -206,13 +259,13 @@ export default function ReadingsSection({
             <p className="px-4 py-6 text-sm text-neutral-500">
               Loading readings...
             </p>
-          ) : displayedReadings.length === 0 ? (
+          ) : readings.length === 0 ? (
             <p className="px-4 py-6 text-sm text-neutral-500">
               No readings found.
             </p>
           ) : (
             <ul className="divide-y divide-neutral-200">
-              {displayedReadings.map((reading) => (
+              {readings.map((reading) => (
                 <ReadingRow
                   key={reading.id}
                   reading={reading}
@@ -225,17 +278,47 @@ export default function ReadingsSection({
           )}
         </div>
 
-        {filter === 'recent' && !loading && readings.length > 4 && (
+        {filter === 'recent' && !loading && pagination.total > 4 && (
           <p className="mt-2 text-xs text-neutral-500">
-            Showing latest 4 of {readings.length} readings.{' '}
+            Showing latest 4 of {pagination.total} readings.{' '}
             <button
               type="button"
-              onClick={() => setFilter('all')}
+              onClick={() => changeFilter('all')}
               className="text-neutral-800 underline underline-offset-2 cursor-pointer"
             >
               View all
             </button>
           </p>
+        )}
+
+        {filter !== 'recent' && !loading && pagination.totalPages > 1 && (
+          <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-600">
+            <span>
+              Showing {startIndex}–{endIndex} of {pagination.total}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!pagination.hasPrev}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                Previous
+              </button>
+              <span className="tabular-nums px-1">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={!pagination.hasNext}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                Next
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>
